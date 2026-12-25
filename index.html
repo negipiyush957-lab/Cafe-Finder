@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Beanline · Study-friendly cafes near you</title>
+  <meta name="description" content="Discover cafes near you, with study-friendly details: WiFi, power outlets, quiet, open late.">
+  <!-- Fonts: Fraunces (warm serif headings) + Inter (UI text). System fonts are the fallback. -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="vendor/leaflet/leaflet.css">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <a class="skip-link" href="#explore">Skip to cafes</a>
+
+  <!-- 1. Sticky navigation -->
+  <header class="nav" id="top">
+    <div class="nav-inner">
+      <a class="brand" href="#home" aria-label="Beanline home">
+        <span class="logo" aria-hidden="true">☕</span><span class="brand-name">Beanline</span>
+      </a>
+      <button id="nav-toggle" class="nav-toggle" type="button" aria-label="Menu" aria-expanded="false" aria-controls="nav-links">☰</button>
+      <nav id="nav-links" class="nav-links" aria-label="Main">
+        <a href="#home">Home</a>
+        <a href="#explore">Explore</a>
+        <a href="#about">About</a>
+        <button class="btn btn-primary btn-sm js-locate" type="button">📍 Use my location</button>
+      </nav>
+    </div>
+  </header>
+
+  <main id="home">
+    <!-- 2. Hero -->
+    <section class="hero">
+      <div class="hero-inner">
+        <div class="hero-copy">
+          <p class="eyebrow">Cafe discovery for students</p>
+          <h1>Find your next <em>favourite cafe</em>, and your next study spot.</h1>
+          <p class="lede">Discover cafes around you with WiFi, power outlets and quiet corners, or explore any other city.</p>
+
+          <form id="search-form" class="hero-search" role="search">
+            <div class="combo">
+              <span class="search-icon" aria-hidden="true">🔍</span>
+              <input id="search-input" type="text" placeholder="Search a place, e.g. Rajpur Road, Dehradun" aria-label="Search any city or area" autocomplete="off"
+                     role="combobox" aria-expanded="false" aria-controls="suggestions" aria-autocomplete="list" required>
+              <ul id="suggestions" role="listbox" hidden></ul>
+            </div>
+            <button class="btn btn-primary" type="submit">Search area</button>
+          </form>
+          <div class="hero-cta">
+            <button class="btn btn-light js-locate" type="button">📍 Find cafes near me</button>
+            <a class="link-quiet" href="#explore">Browse the map ↓</a>
+          </div>
+        </div>
+
+        <!-- Hero imagery: an original inline SVG illustration (no photo licences needed) -->
+        <div class="hero-art" aria-hidden="true">
+          <svg viewBox="0 0 320 300" focusable="false">
+            <ellipse cx="160" cy="262" rx="120" ry="18" fill="rgba(0,0,0,.25)"/>
+            <ellipse cx="160" cy="236" rx="110" ry="22" fill="#e9d3b4"/>
+            <ellipse cx="160" cy="232" rx="96" ry="17" fill="#f6e8d0"/>
+            <path d="M82 120h156v62a78 62 0 0 1-156 0z" fill="#faf3e8"/>
+            <path d="M82 120h156v14H82z" fill="#e9d3b4"/>
+            <path d="M238 138c34-4 40 36 6 48" fill="none" stroke="#faf3e8" stroke-width="14" stroke-linecap="round"/>
+            <ellipse cx="160" cy="122" rx="78" ry="14" fill="#5a3320"/>
+            <ellipse cx="160" cy="121" rx="66" ry="9" fill="#a8631f"/>
+            <path class="steam s1" d="M130 90c-14-18 14-26 0-44" fill="none" stroke="#fff" stroke-opacity=".7" stroke-width="6" stroke-linecap="round"/>
+            <path class="steam s2" d="M160 88c-14-18 14-26 0-44" fill="none" stroke="#fff" stroke-opacity=".7" stroke-width="6" stroke-linecap="round"/>
+            <path class="steam s3" d="M190 90c-14-18 14-26 0-44" fill="none" stroke="#fff" stroke-opacity=".7" stroke-width="6" stroke-linecap="round"/>
+            <circle cx="112" cy="168" r="6" fill="#c8873a"/><circle cx="132" cy="190" r="4" fill="#c8873a"/>
+          </svg>
+        </div>
+      </div>
+    </section>
+
+    <!-- Status line: loading, errors, empty results -->
+    <div id="status" role="status" aria-live="polite"></div>
+
+    <!-- 3-5. Explore: filters, discovery cards, map -->
+    <section id="explore" class="section explore reveal" aria-labelledby="explore-title">
+      <div class="section-head">
+        <h2 id="explore-title">Explore cafes</h2>
+        <p id="results-count" class="muted" aria-live="polite">Use your location or search a place to begin.</p>
+      </div>
+
+      <div class="filter-panel">
+        <div class="filter-row">
+          <label class="field">Search by name
+            <input id="name-filter" type="search" placeholder="e.g. Cafe Coffee Day" autocomplete="off">
+          </label>
+          <label class="field">Distance
+            <select id="radius">
+              <option value="2000" selected>Within 2 km</option>
+              <option value="5000">Within 5 km</option>
+              <option value="10000">Within 10 km</option>
+            </select>
+          </label>
+          <label class="field">Rating
+            <select id="rating-filter">
+              <option value="0">Any rating</option>
+              <option value="3.5">3.5+ ★</option>
+              <option value="4">4+ ★</option>
+              <option value="4.5">4.5+ ★</option>
+            </select>
+          </label>
+          <label class="field">Hours
+            <select id="open-filter">
+              <option value="any">Open or closed</option>
+              <option value="open">Open now</option>
+              <option value="closed">Closed now</option>
+            </select>
+          </label>
+          <label class="field">Sort by
+            <select id="sort">
+              <option value="nearest">Nearest</option>
+              <option value="rating">Highest rated</option>
+              <option value="az">A to Z</option>
+            </select>
+          </label>
+        </div>
+        <p class="muted small" id="rating-note">Rating filters only include cafes that students have rated on this site. Most cafes have no rating yet.</p>
+        <div id="cat-filters" class="chips" role="group" aria-label="Category"></div>
+        <div id="filters" class="chips" role="group" aria-label="Study filters"></div>
+      </div>
+
+      <div class="layout">
+        <ol id="results" aria-label="Cafe results"></ol>
+        <div class="map-wrap">
+          <div id="map" aria-label="Map of cafes"></div>
+          <div id="map-fallback" class="map-fallback" hidden></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 6a. Popular nearby -->
+    <section id="popular-section" class="section reveal" aria-labelledby="popular-title" hidden>
+      <div class="section-head">
+        <h2 id="popular-title">Popular cafes nearby</h2>
+        <p class="muted small">Ranked by student ratings first, then by how complete the listing is, then by distance. We have no footfall data, so "popular" here means "well documented and well rated".</p>
+      </div>
+      <div id="popular" class="carousel"></div>
+    </section>
+
+    <!-- 6b. Categories -->
+    <section class="section reveal" aria-labelledby="cat-title">
+      <div class="section-head">
+        <h2 id="cat-title">Browse by category</h2>
+        <p class="muted small">Categories are guessed from OpenStreetMap tags, so a few cafes may be missing from them.</p>
+      </div>
+      <div id="cat-tiles" class="tiles"></div>
+    </section>
+
+    <!-- 6c. Why choose -->
+    <section id="about" class="section reveal" aria-labelledby="why-title">
+      <div class="section-head"><h2 id="why-title">Why Beanline</h2></div>
+      <div class="why">
+        <article><span class="why-icon" aria-hidden="true">📚</span><h3>Built for studying</h3><p>WiFi, power outlets, quiet, seating and late hours: the things a student actually needs, not just stars.</p></article>
+        <article><span class="why-icon" aria-hidden="true">🗺️</span><h3>Open map data</h3><p>Cafes come from OpenStreetMap. It's free and community-made, but incomplete, so we show "unknown" instead of guessing.</p></article>
+        <article><span class="why-icon" aria-hidden="true">🤝</span><h3>Student-powered</h3><p>Add what you know about a cafe and rate it. For now this is saved only in your browser; shared ratings are the next step.</p></article>
+        <article><span class="why-icon" aria-hidden="true">🔒</span><h3>No sign-up, no tracking</h3><p>Your location is used only to search nearby and is never stored by us.</p></article>
+      </div>
+    </section>
+  </main>
+
+  <!-- Cafe detail dialog (native <dialog>: focus trap, Esc to close) -->
+  <dialog id="detail" aria-labelledby="detail-name">
+    <button id="detail-close" class="detail-close" type="button" aria-label="Close">×</button>
+    <div id="detail-photo" class="thumb detail-photo"></div>
+    <h2 id="detail-name"></h2>
+    <p id="detail-distance" class="detail-sub"></p>
+    <dl id="detail-info"></dl>
+    <div id="detail-study" class="detail-study"></div>
+    <div class="detail-actions">
+      <a id="detail-gmaps" class="btn btn-primary" target="_blank" rel="noopener noreferrer">See photos &amp; reviews on Google Maps ↗</a>
+      <a id="detail-directions" class="btn btn-dark" target="_blank" rel="noopener noreferrer">Get directions ↗</a>
+    </div>
+    <p class="detail-note">Photos and reviews open on Google Maps. This site only shows photos linked on OpenStreetMap.</p>
+  </dialog>
+
+  <!-- 7. Footer -->
+  <footer class="footer">
+    <div class="footer-inner">
+      <div>
+        <div class="brand"><span class="logo" aria-hidden="true">☕</span><span class="brand-name">Beanline</span></div>
+        <p class="small">A student project for finding study-friendly cafes.</p>
+      </div>
+      <nav aria-label="Footer">
+        <h3>Links</h3>
+        <a href="#home">Home</a><a href="#explore">Explore</a><a href="#about">About</a>
+      </nav>
+      <nav aria-label="Data sources">
+        <h3>Data &amp; credits</h3>
+        <a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a>
+        <a href="https://leafletjs.com">Leaflet</a>
+        <a href="https://overpass-api.de">Overpass API</a>
+      </nav>
+      <nav aria-label="Social">
+        <h3>Follow</h3>
+        <!-- PLACEHOLDERS: no social accounts exist yet; replace "#" with real links later. -->
+        <a href="#" aria-disabled="true">Instagram (soon)</a><a href="#" aria-disabled="true">X / Twitter (soon)</a><a href="#" aria-disabled="true">GitHub (soon)</a>
+      </nav>
+    </div>
+    <p class="footer-base">Hero illustration: original SVG made for this project. Map data © OpenStreetMap contributors.</p>
+  </footer>
+
+  <script src="vendor/leaflet/leaflet.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
